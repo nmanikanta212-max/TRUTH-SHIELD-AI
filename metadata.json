@@ -1,0 +1,6 @@
+{
+  "name": "TRUTH SHIELD AI",
+  "description": "Real-time AI-assisted scam message, phishing URL, and fake news detector with plain-language explanations and English/Telugu support.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
