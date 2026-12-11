@@ -84,7 +84,7 @@ export function LandingPage() {
         {!heroImgFailed ? (
           <img
             src={HERO_IMAGE}
-            alt="Faceted crystalline sapphire cyber defense shield representing TRUTH SHIELD AI"
+            alt="Faceted crystalline sapphire cyber defense shield representing AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgFailed(true)}
             className="absolute inset-0 w-full h-full object-cover object-right opacity-85"

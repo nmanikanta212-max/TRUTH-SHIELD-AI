@@ -18,6 +18,10 @@ export interface EvidenceLink {
 export interface WebVerificationSource {
   title: string;
   url: string;
+  publisher?: string;
+  published_at?: string;
+  is_fact_check?: boolean;
+  is_trusted_outlet?: boolean;
 }
 
 export interface WebVerificationReport {
@@ -26,10 +30,22 @@ export interface WebVerificationReport {
     | 'FAKE_OR_SPOOFED'
     | 'SUSPICIOUS_UNVERIFIED'
     | 'NOT_APPLICABLE';
+  news_verification_verdict?:
+    | 'CORROBORATED_BY_NEWS'
+    | 'DEBUNKED_OR_DISPUTED'
+    | 'UNVERIFIED_NOT_IN_NEWS'
+    | 'NOT_APPLICABLE';
   claimed_entity: string | null;
   official_domain: string | null;
   submitted_domain: string | null;
   domain_matches_official: boolean | null;
+  search_query?: string | null;
+  google_search_url?: string | null;
+  google_news_url?: string | null;
+  google_news_hits?: number;
+  fact_check_hits?: number;
+  trusted_outlet_hits?: number;
+  live_search_engine?: string;
   summary: string;
   sources: WebVerificationSource[];
   grounded_via_live_search: boolean;

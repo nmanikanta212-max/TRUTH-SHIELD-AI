@@ -142,7 +142,7 @@ export function ResultPage() {
 
   const buildShareText = () =>
     [
-      `TRUTH SHIELD AI — Verification Report`,
+      `AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM — Verification Report`,
       `Verdict: ${result.verdict.replace('_', ' ')} (${result.risk_score}/100 · ${result.risk_level} RISK)`,
       `Category: ${result.category}`,
       `Summary: ${result.summary}`,
@@ -165,7 +165,7 @@ export function ResultPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'TRUTH SHIELD AI Verification Report',
+          title: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM Verification Report',
           text: shareText,
         });
         return;
@@ -415,109 +415,222 @@ export function ResultPage() {
         </div>
       </section>
 
-      {/* Live Web Search Official-Link Verification Card */}
-      {result.web_verification && result.web_verification.link_authenticity !== 'NOT_APPLICABLE' && (
-        <section
-          className={`rounded-2xl border p-6 space-y-4 bg-white dark:bg-[#0B1120] ${
-            result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
-              ? 'border-emerald-500/40'
-              : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
-                ? 'border-red-500/45'
-                : 'border-amber-500/40'
-          }`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
-                <Globe className="w-4 h-4" />
-                <span>
-                  {result.web_verification.grounded_via_live_search
-                    ? 'Live Web Search & Official Link Verification'
-                    : 'Official Domain Registry Verification'}
+      {/* Live Google Search, Google News & Official-Link Verification Card */}
+      {result.web_verification &&
+        (result.web_verification.link_authenticity !== 'NOT_APPLICABLE' ||
+          (result.web_verification.news_verification_verdict &&
+            result.web_verification.news_verification_verdict !== 'NOT_APPLICABLE')) && (() => {
+          const wv = result.web_verification;
+          const isNewsFocus =
+            result.scan_type === 'news' &&
+            wv.news_verification_verdict &&
+            wv.news_verification_verdict !== 'NOT_APPLICABLE';
+
+          const isPositive = isNewsFocus
+            ? wv.news_verification_verdict === 'CORROBORATED_BY_NEWS'
+            : wv.link_authenticity === 'OFFICIAL_VERIFIED';
+          const isNegative = isNewsFocus
+            ? wv.news_verification_verdict === 'DEBUNKED_OR_DISPUTED'
+            : wv.link_authenticity === 'FAKE_OR_SPOOFED';
+
+          const borderClass = isPositive
+            ? 'border-emerald-500/40'
+            : isNegative
+              ? 'border-red-500/45'
+              : 'border-amber-500/40';
+
+          const badgeClass = isPositive
+            ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
+            : isNegative
+              ? 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/10'
+              : 'border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10';
+
+          const headingText = isNewsFocus
+            ? wv.news_verification_verdict === 'CORROBORATED_BY_NEWS'
+              ? 'CORROBORATED — Found on Trusted Google News Outlets'
+              : wv.news_verification_verdict === 'DEBUNKED_OR_DISPUTED'
+                ? 'FAKE / DISPUTED — Contradicted by Google News & Fact-Checks'
+                : 'UNVERIFIED — No Corroborating Reports on Trusted Google News'
+            : wv.link_authenticity === 'OFFICIAL_VERIFIED'
+              ? 'REAL — Verified Official Website Link'
+              : wv.link_authenticity === 'FAKE_OR_SPOOFED'
+                ? 'FAKE / SPOOFED — Does Not Match Official Website'
+                : 'UNVERIFIED — Requires Caution';
+
+          const badgeText = isNewsFocus
+            ? wv.news_verification_verdict === 'CORROBORATED_BY_NEWS'
+              ? 'GOOGLE NEWS CORROBORATED'
+              : wv.news_verification_verdict === 'DEBUNKED_OR_DISPUTED'
+                ? 'GOOGLE FACT-CHECK DISPUTED'
+                : 'NOT IN TRUSTED NEWS'
+            : wv.link_authenticity === 'OFFICIAL_VERIFIED'
+              ? 'OFFICIAL MATCH'
+              : wv.link_authenticity === 'FAKE_OR_SPOOFED'
+                ? 'FAKE / UNOFFICIAL'
+                : 'UNVERIFIED';
+
+          const googleSearchHref = wv.google_search_url ? safeExternalUrl(wv.google_search_url) : null;
+          const googleNewsHref = wv.google_news_url ? safeExternalUrl(wv.google_news_url) : null;
+
+          return (
+            <section className={`rounded-2xl border p-6 space-y-4 bg-white dark:bg-[#0B1120] ${borderClass}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                    <Globe className="w-4 h-4" />
+                    <span>
+                      {wv.live_search_engine ||
+                        (wv.grounded_via_live_search
+                          ? 'Live Google Search, Google News & Official Link Verification'
+                          : 'Official Domain Registry Verification')}
+                    </span>
+                  </div>
+                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    {headingText}
+                  </h2>
+                </div>
+
+                <span className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${badgeClass}`}>
+                  {badgeText}
                 </span>
               </div>
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
-                  ? 'REAL — Verified Official Website Link'
-                  : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
-                    ? 'FAKE / SPOOFED — Does Not Match Official Website'
-                    : 'UNVERIFIED — Requires Caution'}
-              </h2>
-            </div>
 
-            <span
-              className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${
-                result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
-                  ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
-                  : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
-                    ? 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/10'
-                    : 'border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10'
-              }`}
-            >
-              {result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
-                ? 'OFFICIAL MATCH'
-                : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
-                  ? 'FAKE / UNOFFICIAL'
-                  : 'UNVERIFIED'}
-            </span>
-          </div>
-
-          {(result.web_verification.submitted_domain ||
-            result.web_verification.official_domain ||
-            result.web_verification.claimed_entity) && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 text-xs">
-              <div className="space-y-1">
-                <div className="text-slate-500 dark:text-slate-400">Organization / Brand</div>
-                <div className="font-semibold text-slate-900 dark:text-white">
-                  {result.web_verification.claimed_entity ?? 'Not specified'}
+              {/* News Search Metrics Strip */}
+              {wv.search_query && (
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 text-xs">
+                  <div className="sm:col-span-2 space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Live Google Query Executed</div>
+                    <div className="font-mono font-semibold text-slate-900 dark:text-white break-words">
+                      &ldquo;{wv.search_query}&rdquo;
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Google News / Trusted</div>
+                    <div className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                      {wv.google_news_hits ?? 0} article(s) · {wv.trusted_outlet_hits ?? 0} trusted
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Fact-Check / Clarification</div>
+                    <div className="font-mono font-semibold text-purple-700 dark:text-purple-400 tabular-nums">
+                      {wv.fact_check_hits ?? 0} hit(s)
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-slate-500 dark:text-slate-400">Submitted Domain</div>
-                <div className="font-mono font-semibold text-slate-900 dark:text-white break-all">
-                  {result.web_verification.submitted_domain ?? 'No link in input'}
-                </div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-slate-500 dark:text-slate-400">Verified Official Domain</div>
-                <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 break-all">
-                  {result.web_verification.official_domain ?? 'No official domain matched'}
-                </div>
-              </div>
-            </div>
-          )}
+              )}
 
-          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-            {result.web_verification.summary}
-          </p>
+              {/* Official Domain Comparison Strip (for URLs & Messages/Articles with links) */}
+              {(wv.submitted_domain || wv.official_domain || wv.claimed_entity) && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 text-xs">
+                  <div className="space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Organization / Brand</div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      {wv.claimed_entity ?? 'Not specified'}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Submitted Domain</div>
+                    <div className="font-mono font-semibold text-slate-900 dark:text-white break-all">
+                      {wv.submitted_domain ?? 'No link in input'}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-slate-500 dark:text-slate-400">Verified Official Domain</div>
+                    <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 break-all">
+                      {wv.official_domain ?? 'No official domain matched'}
+                    </div>
+                  </div>
+                </div>
+              )}
 
-          {result.web_verification.sources.length > 0 && (
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Live Web Search Sources ({result.web_verification.sources.length})
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {result.web_verification.sources.map((src, idx) => {
-                  const href = safeExternalUrl(src.url);
-                  if (!href) return null;
-                  return (
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                {wv.summary}
+              </p>
+
+              {/* Live Google News & Web Sources List */}
+              {wv.sources.length > 0 && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Live Google News, Fact-Check & Official Sources ({wv.sources.length})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {wv.sources.map((src, idx) => {
+                      const href = safeExternalUrl(src.url);
+                      if (!href) return null;
+                      return (
+                        <a
+                          key={idx}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 hover:border-blue-500 transition-colors"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                              {src.publisher && (
+                                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                                  {src.publisher}
+                                </span>
+                              )}
+                              {src.published_at && (
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  · {src.published_at}
+                                </span>
+                              )}
+                              {src.is_fact_check && (
+                                <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
+                                  FACT CHECK
+                                </span>
+                              )}
+                              {!src.is_fact_check && src.is_trusted_outlet && (
+                                <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                  TRUSTED
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-medium text-blue-700 dark:text-blue-400 line-clamp-2 leading-snug">
+                              {src.title}
+                            </div>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Direct Verify on Google Buttons */}
+              {(googleSearchHref || googleNewsHref) && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
+                  {googleSearchHref && (
                     <a
-                      key={idx}
-                      href={href}
+                      href={googleSearchHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-xs font-medium text-blue-600 dark:text-blue-400 hover:border-blue-500 transition-colors max-w-full"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 transition-colors"
                     >
-                      <span className="truncate max-w-[240px]">{src.title}</span>
-                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Verify Directly on Google Search</span>
+                      <ExternalLink className="w-3 h-3" />
                     </a>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+                  )}
+                  {googleNewsHref && (
+                    <a
+                      href={googleNewsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 transition-colors"
+                    >
+                      <span>Open Live Coverage on Google News</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
       {/* Bank OTP & SMS Server Forensic Breakdown Card */}
       {result.otp_forensics && result.otp_forensics.is_otp_or_bank_message && (

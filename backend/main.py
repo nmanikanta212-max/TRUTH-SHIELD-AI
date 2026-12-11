@@ -1,5 +1,5 @@
 """
-TRUTH SHIELD AI — FastAPI Backend (SQLite / PostgreSQL-ready via DATABASE_URL)
+AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM — FastAPI Backend (SQLite / PostgreSQL-ready via DATABASE_URL)
 Provides REST endpoints at /api/* with Swagger UI at /docs.
 """
 from __future__ import annotations
@@ -265,7 +265,7 @@ def call_gemini_json(prompt: str) -> Optional[GeminiVerdictSchema]:
 
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="TRUTH SHIELD AI API", version="1.0.0")
+app = FastAPI(title="AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM API", version="1.0.0")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -311,7 +311,7 @@ def health():
     live = bool(GEMINI_API_KEY and GEMINI_API_KEY != "MY_GEMINI_API_KEY")
     return {
         "status": "ok",
-        "service": "TRUTH SHIELD AI (FastAPI)",
+        "service": "AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM (FastAPI)",
         "mode": "LIVE_AI" if live else "DEMO_MODE",
         "demo_mode": not live,
         "gemini_model": GEMINI_MODEL,

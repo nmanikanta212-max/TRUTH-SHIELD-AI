@@ -324,7 +324,7 @@ export function analyzeBankOtpForensics(
   );
 
   const verificationBoundaryNote =
-    'Forensic accuracy note: TRUTH SHIELD AI checks TRAI DLT sender-header structure, official bank domain registries, embedded URLs/callback numbers, and official bank OTP templates. Because web apps cannot read private telecom SS7 routing directly, always confirm the SMS sender header inside your phone Messages app matches the bank’s registered 6-letter DLT code.';
+    'Forensic accuracy note: AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM checks TRAI DLT sender-header structure, official bank domain registries, embedded URLs/callback numbers, and official bank OTP templates. Because web apps cannot read private telecom SS7 routing directly, always confirm the SMS sender header inside your phone Messages app matches the bank’s registered 6-letter DLT code.';
 
   if (!isOtpOrBankMessage) {
     return {

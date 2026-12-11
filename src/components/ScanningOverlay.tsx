@@ -4,22 +4,22 @@ import type { ScanType } from '../types';
 
 const STEPS_BY_TYPE: Record<ScanType, string[]> = {
   message: [
-    'Running deterministic fraud & OTP pattern rules',
-    'Inspecting urgency cues, impersonation, and embedded links',
-    'Evaluating context and multilingual phrasing with AI',
-    'Compiling risk score and plain-language explanation',
+    'Inspecting SMS sender ID (TRAI DLT vs personal mobile) and OTP forensics',
+    'Checking embedded links against official bank/govt domains and Google',
+    'Analyzing urgency cues, impersonation, and multilingual context with AI',
+    'Compiling risk score, forensic checklist, and recommended action',
   ],
   url: [
-    'Validating scheme and blocking private/internal network targets',
-    'Checking lookalike brand spoofing, TLD risk, and shorteners',
-    'Inspecting server-side HEAD redirect chain safely',
-    'Merging reputation checks and AI risk assessment',
+    'Validating URL scheme, DNS resolution, and SSRF safety blocks',
+    'Searching Google & official registries to compare against the genuine domain',
+    'Inspecting HTTPS TLS certificate, lookalike spoofing, and redirect chain',
+    'Cross-verifying technical & Google findings with AI Analyst',
   ],
   news: [
-    'Checking sensational framing and chain-forward indicators',
-    'Cross-referencing claim patterns and attribution signals',
-    'Querying fact-check verification sources and AI reasoning',
-    'Generating transparent evidence and risk report',
+    'Extracting core news claim and checking clickbait/chain-forward signals',
+    'Searching Google News & live fact-checkers for corroboration or debunks',
+    'Evaluating publisher credibility, official portals, and article links',
+    'Cross-verifying live Google News evidence with AI Fact-Checker',
   ],
 };
 

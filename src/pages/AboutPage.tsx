@@ -22,7 +22,7 @@ export function AboutPage() {
           {t('aboutTitle')}
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-          TRUTH SHIELD AI is a real-time digital safety assistant designed to help everyday users evaluate suspicious SMS messages, WhatsApp forwards, phishing URLs, and viral news claims before taking risky actions. Instead of showing an opaque score, every verdict lists concrete red flags, highlights risky phrases, and provides plain-language guidance in English and Telugu.
+          AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM is a real-time digital safety assistant designed to help everyday users evaluate suspicious SMS messages, WhatsApp forwards, phishing URLs, and viral news claims before taking risky actions. Instead of showing an opaque score, every verdict lists concrete red flags, highlights risky phrases, and provides plain-language guidance in English and Telugu.
         </p>
       </section>
 
@@ -69,7 +69,7 @@ export function AboutPage() {
               <span>4. Responsible AI & Privacy Standards</span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              TRUTH SHIELD AI never claims an item is “100% safe” or “100% fake”, never fabricates sources or URLs, keeps scan history off by default, and masks phone numbers, emails, and account IDs before saving.
+              AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM never claims an item is “100% safe” or “100% fake”, never fabricates sources or URLs, keeps scan history off by default, and masks phone numbers, emails, and account IDs before saving.
             </p>
           </div>
         </div>

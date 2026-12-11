@@ -8,6 +8,7 @@ import {
   matchHostnameToOfficialEntity,
   OFFICIAL_ENTITY_REGISTRY,
 } from './forensics.ts';
+import { runLiveGoogleSearchLookup, type LiveGoogleLookupResult } from './googleSearch.ts';
 import { analyzeTextRules, mapRiskLevel, mapStatusColor } from './ruleEngine.ts';
 import { analyzeUrlSafety, queryFactCheckApi } from './urlAnalyzer.ts';
 import type {
@@ -172,7 +173,7 @@ async function callGeminiWithRetry(userPrompt: string): Promise<{
             },
           },
         }),
-        9000,
+        5000,
         `Gemini(${activeModel})`
       );
 
@@ -244,23 +245,32 @@ async function lookupLiveRdapInfo(hostname: string): Promise<{
 }
 
 /**
- * Live Web Search Verification via Gemini Google Search Grounding + Live RDAP/Registry.
- * Searches the live web for the official website/domain of any claimed bank, brand,
- * government agency, or news claim, compares the submitted link against the official domain,
- * and returns real grounding chunk URLs (never fabricated).
+ * Live Google Search, Google News, Fact-Check, RDAP & Official Registry Verification.
+ * Runs FIRST before the AI Analyst scores the news claim or link so every verdict is
+ * grounded in live Google News coverage, fact-check articles, and official domain checks.
  */
 async function runLiveWebVerification(params: {
   scanType: ScanType;
   input: string;
+  headline?: string;
   submittedHostname: string | null;
   urlReport?: UrlTechnicalReport;
   claimedEntityName: string | null;
   officialDomainsFromRegistry: string[];
-}): Promise<WebVerificationReport | undefined> {
-  const { scanType, input, submittedHostname, urlReport, claimedEntityName, officialDomainsFromRegistry } =
-    params;
+}): Promise<{
+  report?: WebVerificationReport;
+  googleLookup?: LiveGoogleLookupResult;
+}> {
+  const {
+    scanType,
+    input,
+    headline,
+    submittedHostname,
+    urlReport,
+    claimedEntityName,
+    officialDomainsFromRegistry,
+  } = params;
 
-  // Determine deterministic baseline first so even if search API is unavailable we give an accurate answer
   const registryOfficialMatch = submittedHostname
     ? matchHostnameToOfficialEntity(submittedHostname)
     : null;
@@ -282,6 +292,8 @@ async function runLiveWebVerification(params: {
       fallbackSources.push({
         title: `${registryOfficialMatch.entity.name} — Verified Official Portal`,
         url: `https://${registryOfficialMatch.entity.officialDomains[0]}`,
+        publisher: registryOfficialMatch.entity.name,
+        is_trusted_outlet: true,
       });
     } else if (urlReport?.lookalike_brand) {
       baselineStatus = 'FAKE_OR_SPOOFED';
@@ -291,6 +303,8 @@ async function runLiveWebVerification(params: {
         fallbackSources.push({
           title: `${baselineEntity || 'Official'} — Genuine Official Website`,
           url: `https://${baselineOfficialDomain}`,
+          publisher: baselineEntity || 'Official Portal',
+          is_trusted_outlet: true,
         });
       }
     } else if (
@@ -306,6 +320,8 @@ async function runLiveWebVerification(params: {
       fallbackSources.push({
         title: `${claimedEntityName} — Genuine Official Website`,
         url: `https://${officialDomainsFromRegistry[0]}`,
+        publisher: claimedEntityName,
+        is_trusted_outlet: true,
       });
     } else if (urlReport && (urlReport.is_ip_host || urlReport.is_shortener || urlReport.suspicious_tld)) {
       baselineStatus = 'SUSPICIOUS_UNVERIFIED';
@@ -313,24 +329,36 @@ async function runLiveWebVerification(params: {
       baselineSummary = `${submittedHostname} uses high-risk structural traits (shortener, raw IP, or suspicious TLD) and is not a verified official domain.`;
     } else {
       baselineStatus = 'SUSPICIOUS_UNVERIFIED';
-      baselineSummary = `Evaluated ${submittedHostname} via server-side DNS, TLS certificate, and domain registry verification.`;
+      baselineSummary = `Evaluated ${submittedHostname} via Google search, DNS, TLS certificate, and domain registry checks.`;
     }
   } else if (scanType === 'news' || claimedEntityName) {
-    baselineStatus = 'SUSPICIOUS_UNVERIFIED';
+    baselineStatus = scanType === 'news' ? 'NOT_APPLICABLE' : 'SUSPICIOUS_UNVERIFIED';
     baselineSummary = claimedEntityName
-      ? `Cross-checking claim mentioning ${claimedEntityName} against official portals and live sources.`
-      : 'Cross-checking news claim against live web sources.';
+      ? `Checked Google News and official sources regarding ${claimedEntityName}.`
+      : 'Checked Google News and fact-checking feeds for this claim.';
     if (baselineOfficialDomain && claimedEntityName) {
       fallbackSources.push({
         title: `${claimedEntityName} — Official Portal`,
         url: `https://${baselineOfficialDomain}`,
+        publisher: claimedEntityName,
+        is_trusted_outlet: true,
       });
     }
   } else {
-    return undefined;
+    return {};
   }
 
   const ai = getGeminiClient();
+
+  // Execute live Google News + Fact-Check search, live RDAP, and optional Gemini Google Search Grounding in parallel
+  const googleLookupPromise = runLiveGoogleSearchLookup({
+    scanType,
+    text: input,
+    headline,
+    submittedHostname,
+    claimedEntityName: baselineEntity,
+  });
+
   const rdapPromise =
     submittedHostname && !urlReport?.is_ip_host
       ? lookupLiveRdapInfo(submittedHostname)
@@ -354,131 +382,192 @@ VERDICT_TAG: OFFICIAL_VERIFIED | FAKE_OR_SPOOFED | SUSPICIOUS_UNVERIFIED
 OFFICIAL_DOMAIN: <official domain if applicable or none>
 ENTITY: <organization/bank name if applicable or none>`;
 
-  if (ai) {
-    try {
-      const [response, rdap] = await Promise.all([
-        withTimeout(
-          ai.models.generateContent({
-            model: getActiveGeminiModel(),
-            contents: searchPrompt,
-            config: {
-              tools: [{ googleSearch: {} }],
-            },
-          }),
-          8000,
-          'LiveWebSearch'
-        ),
-        rdapPromise,
-      ]);
+  const geminiSearchPromise = ai
+    ? withTimeout(
+        ai.models.generateContent({
+          model: getActiveGeminiModel(),
+          contents: searchPrompt,
+          config: {
+            tools: [{ googleSearch: {} }],
+          },
+        }),
+        4500,
+        'LiveWebSearch'
+      ).catch(() => null)
+    : Promise.resolve(null);
 
-      const rawText = (response.text ?? '').trim();
-      const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-      const sources: WebVerificationSource[] = [];
-      const seenUrls = new Set<string>();
+  const [googleLookup, rdap, geminiSearchResponse] = await Promise.all([
+    googleLookupPromise,
+    rdapPromise,
+    geminiSearchPromise,
+  ]);
 
-      for (const chunk of chunks) {
-        const uri = chunk?.web?.uri;
-        const title = chunk?.web?.title;
-        if (uri && /^https?:\/\//i.test(uri) && !seenUrls.has(uri)) {
-          seenUrls.add(uri);
-          sources.push({
-            title: title?.trim() || new URL(uri).hostname,
-            url: uri,
-          });
-        }
+  const sources: WebVerificationSource[] = [];
+  const seenUrls = new Set<string>();
+  const pushSource = (src: WebVerificationSource) => {
+    if (src.url && /^https?:\/\//i.test(src.url) && !seenUrls.has(src.url)) {
+      seenUrls.add(src.url);
+      sources.push(src);
+    }
+  };
+
+  let finalStatus = baselineStatus;
+  let foundDomain = baselineOfficialDomain;
+  let foundEntity = baselineEntity;
+  let groundedSummary = '';
+  let usedGeminiSearchGrounding = false;
+
+  if (geminiSearchResponse) {
+    usedGeminiSearchGrounding = true;
+    const rawText = (geminiSearchResponse.text ?? '').trim();
+    const chunks = geminiSearchResponse.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+    for (const chunk of chunks) {
+      const uri = chunk?.web?.uri;
+      const title = chunk?.web?.title;
+      if (uri && /^https?:\/\//i.test(uri)) {
+        pushSource({
+          title: title?.trim() || new URL(uri).hostname,
+          url: uri,
+          publisher: 'Google Search Grounding',
+          is_trusted_outlet: true,
+        });
       }
+    }
 
-      if (sources.length === 0) {
-        for (const s of fallbackSources) {
-          if (!seenUrls.has(s.url)) {
-            seenUrls.add(s.url);
-            sources.push(s);
-          }
-        }
-      }
+    const tagMatch = rawText.match(/VERDICT_TAG:\s*(OFFICIAL_VERIFIED|FAKE_OR_SPOOFED|SUSPICIOUS_UNVERIFIED)/i);
+    const domainMatch = rawText.match(/OFFICIAL_DOMAIN:\s*([a-z0-9.-]+\.[a-z]{2,}|none)/i);
+    const entityMatch = rawText.match(/ENTITY:\s*(.+)/i);
 
-      // Parse structured marker lines cleanly from grounded prose
-      const tagMatch = rawText.match(/VERDICT_TAG:\s*(OFFICIAL_VERIFIED|FAKE_OR_SPOOFED|SUSPICIOUS_UNVERIFIED)/i);
-      const domainMatch = rawText.match(/OFFICIAL_DOMAIN:\s*([a-z0-9.-]+\.[a-z]{2,}|none)/i);
-      const entityMatch = rawText.match(/ENTITY:\s*(.+)/i);
+    groundedSummary = rawText
+      .replace(/VERDICT_TAG:.*$/gim, '')
+      .replace(/OFFICIAL_DOMAIN:.*$/gim, '')
+      .replace(/ENTITY:.*$/gim, '')
+      .replace(/\*\*/g, '')
+      .trim();
 
-      const cleanSummary = rawText
-        .replace(/VERDICT_TAG:.*$/gim, '')
-        .replace(/OFFICIAL_DOMAIN:.*$/gim, '')
-        .replace(/ENTITY:.*$/gim, '')
-        .replace(/\*\*/g, '')
-        .trim();
-
-      let finalStatus = (tagMatch?.[1]?.toUpperCase() as WebVerificationReport['link_authenticity']) || baselineStatus;
-      const foundDomain =
-        domainMatch?.[1] && domainMatch[1].toLowerCase() !== 'none'
-          ? domainMatch[1].toLowerCase().replace(/^www\./, '')
-          : baselineOfficialDomain;
-      const foundEntity =
-        entityMatch?.[1] && entityMatch[1].trim().toLowerCase() !== 'none'
-          ? entityMatch[1].trim().slice(0, 80)
-          : baselineEntity;
-
-      // Never let search downgrade a confirmed fake/spoofed domain or upgrade a shortener/IP host to OFFICIAL_VERIFIED
-      if (baselineStatus === 'FAKE_OR_SPOOFED') {
-        finalStatus = 'FAKE_OR_SPOOFED';
-      } else if (urlReport && (urlReport.is_ip_host || urlReport.is_shortener || urlReport.suspicious_tld)) {
-        if (finalStatus === 'OFFICIAL_VERIFIED') finalStatus = 'SUSPICIOUS_UNVERIFIED';
-      } else if (registryOfficialMatch?.isOfficial) {
-        finalStatus = 'OFFICIAL_VERIFIED';
-      }
-
-      let domainMatches = baselineMatches;
-      if (submittedHostname && foundDomain) {
-        domainMatches =
-          submittedHostname === foundDomain || submittedHostname.endsWith(`.${foundDomain}`);
-        if (!domainMatches && finalStatus === 'OFFICIAL_VERIFIED') {
-          finalStatus = 'FAKE_OR_SPOOFED';
-        }
-      }
-
-      const rdapNote = rdap?.registeredSince
-        ? ` Public RDAP registry confirms registration since ${rdap.registeredSince}.`
-        : '';
-
-      return {
-        link_authenticity: finalStatus,
-        claimed_entity: foundEntity,
-        official_domain: foundDomain,
-        submitted_domain: submittedHostname,
-        domain_matches_official: domainMatches,
-        summary: `${cleanSummary || baselineSummary}${rdapNote}`.trim(),
-        sources: sources.slice(0, 6),
-        grounded_via_live_search: true,
-      };
-    } catch {
-      // Fall through to live RDAP + DNS/TLS + Verified Official Registry report
+    if (tagMatch?.[1] && scanType !== 'news') {
+      finalStatus = tagMatch[1].toUpperCase() as WebVerificationReport['link_authenticity'];
+    }
+    if (domainMatch?.[1] && domainMatch[1].toLowerCase() !== 'none') {
+      foundDomain = domainMatch[1].toLowerCase().replace(/^www\./, '');
+    }
+    if (entityMatch?.[1] && entityMatch[1].trim().toLowerCase() !== 'none') {
+      foundEntity = entityMatch[1].trim().slice(0, 80);
     }
   }
 
-  const rdap = await rdapPromise;
-  const liveDetails: string[] = [baselineSummary];
-  if (urlReport?.tls_valid === true && urlReport.tls_issuer) {
-    liveDetails.push(`Live HTTPS TLS certificate verified (issued by ${urlReport.tls_issuer}).`);
-  } else if (urlReport?.uses_https === false) {
-    liveDetails.push('Site lacks HTTPS encryption.');
-  }
-  if (rdap?.registered && rdap.registeredSince) {
-    liveDetails.push(`Public RDAP domain record active since ${rdap.registeredSince}.`);
-  } else if (rdap && !rdap.registered && submittedHostname && !registryOfficialMatch?.isOfficial) {
-    liveDetails.push('Domain not found in public RDAP registry or currently unregistered/unresolvable.');
+  // Merge live Google News & Fact-Check articles
+  for (const art of googleLookup.articles) {
+    pushSource({
+      title: art.title,
+      url: art.url,
+      publisher: art.publisher,
+      published_at: art.published_at,
+      is_fact_check: art.is_fact_check,
+      is_trusted_outlet: art.is_trusted_outlet,
+    });
   }
 
-  return {
-    link_authenticity: baselineStatus,
-    claimed_entity: baselineEntity,
-    official_domain: baselineOfficialDomain,
+  // Include verified official portal links when applicable
+  for (const s of fallbackSources) {
+    pushSource(s);
+  }
+
+  // Guardrails: never let search downgrade a confirmed fake/spoofed domain or upgrade shorteners/IPs
+  if (baselineStatus === 'FAKE_OR_SPOOFED') {
+    finalStatus = 'FAKE_OR_SPOOFED';
+  } else if (urlReport && (urlReport.is_ip_host || urlReport.is_shortener || urlReport.suspicious_tld)) {
+    if (finalStatus === 'OFFICIAL_VERIFIED') finalStatus = 'SUSPICIOUS_UNVERIFIED';
+  } else if (registryOfficialMatch?.isOfficial) {
+    finalStatus = 'OFFICIAL_VERIFIED';
+  }
+
+  let domainMatches = baselineMatches;
+  if (submittedHostname && foundDomain) {
+    domainMatches =
+      submittedHostname === foundDomain || submittedHostname.endsWith(`.${foundDomain}`);
+    if (!domainMatches && finalStatus === 'OFFICIAL_VERIFIED') {
+      finalStatus = 'FAKE_OR_SPOOFED';
+    }
+  }
+
+  // Build crisp, transparent live verification summary
+  const summaryParts: string[] = [];
+  if (groundedSummary) {
+    summaryParts.push(groundedSummary);
+  } else if (scanType === 'news') {
+    const topPubs = Array.from(
+      new Set(googleLookup.articles.filter((a) => a.is_trusted_outlet || a.is_fact_check).map((a) => a.publisher))
+    ).slice(0, 3);
+    if (googleLookup.newsVerdict === 'DEBUNKED_OR_DISPUTED') {
+      summaryParts.push(
+        `Live Google News & fact-check search found ${googleLookup.factCheckHits || googleLookup.debunkSignals} clarifying/debunking report(s)${topPubs.length ? ` (including ${topPubs.join(', ')})` : ''} contradicting or flagging this claim.`
+      );
+    } else if (googleLookup.newsVerdict === 'CORROBORATED_BY_NEWS') {
+      summaryParts.push(
+        `Live Google News search found ${googleLookup.corroboratingTrustedHits} corroborating report(s) from recognized outlets${topPubs.length ? ` (${topPubs.join(', ')})` : ''} covering this story.`
+      );
+    } else {
+      summaryParts.push(
+        googleLookup.articles.length > 0
+          ? `Live Google News search returned ${googleLookup.articles.length} related item(s), but none from trusted mainstream outlets directly confirm this exact claim.`
+          : 'Live Google News & fact-check search returned zero corroborating reports from trusted mainstream news outlets for this claim.'
+      );
+    }
+    if (submittedHostname) {
+      summaryParts.push(baselineSummary);
+    }
+  } else {
+    summaryParts.push(baselineSummary);
+    if (googleLookup.articles.length > 0) {
+      summaryParts.push(
+        `Live Google News search also returned ${googleLookup.articles.length} recent web coverage/advisory article(s) related to ${foundEntity || submittedHostname}.`
+      );
+    }
+  }
+
+  if (urlReport?.tls_valid === true && urlReport.tls_issuer) {
+    summaryParts.push(`Live HTTPS TLS certificate verified (issued by ${urlReport.tls_issuer}).`);
+  } else if (urlReport?.uses_https === false) {
+    summaryParts.push('Site lacks HTTPS encryption.');
+  }
+  if (rdap?.registered && rdap.registeredSince) {
+    summaryParts.push(`Public RDAP domain registry active since ${rdap.registeredSince}.`);
+  } else if (rdap && !rdap.registered && submittedHostname && !registryOfficialMatch?.isOfficial) {
+    summaryParts.push('Domain was not found in public RDAP registry records.');
+  }
+
+  const engineLabels: string[] = [];
+  if (usedGeminiSearchGrounding) engineLabels.push('Google Search Grounding');
+  engineLabels.push('Google News & Fact-Check Live Search');
+  if (submittedHostname) engineLabels.push('DNS/TLS/RDAP');
+
+  const report: WebVerificationReport = {
+    link_authenticity: finalStatus,
+    news_verification_verdict: googleLookup.newsVerdict,
+    claimed_entity: foundEntity,
+    official_domain: foundDomain,
     submitted_domain: submittedHostname,
-    domain_matches_official: baselineMatches,
-    summary: liveDetails.join(' '),
-    sources: fallbackSources.slice(0, 4),
-    grounded_via_live_search: Boolean(rdap?.registered || urlReport?.tls_valid === true),
+    domain_matches_official: domainMatches,
+    search_query: googleLookup.searchQuery,
+    google_search_url: googleLookup.googleSearchUrl,
+    google_news_url: googleLookup.googleNewsUrl,
+    google_news_hits: googleLookup.articles.length,
+    fact_check_hits: googleLookup.factCheckHits,
+    trusted_outlet_hits: googleLookup.trustedOutletHits,
+    live_search_engine: engineLabels.join(' + '),
+    summary: summaryParts.filter(Boolean).join(' '),
+    sources: sources.slice(0, 7),
+    grounded_via_live_search: Boolean(
+      usedGeminiSearchGrounding ||
+        googleLookup.articles.length > 0 ||
+        rdap?.registered ||
+        urlReport?.tls_valid === true ||
+        scanType === 'news'
+    ),
   };
+
+  return { report, googleLookup };
 }
 
 function deriveEvidenceTier(
@@ -702,34 +791,53 @@ ${combinedText}
 """`;
   }
 
-  // Stage 2: Run Gemini Structured Analysis + Live Web Search Grounding in parallel
-  const [geminiRes, webVerification] = await Promise.all([
-    callGeminiWithRetry(promptForGemini),
-    runLiveWebVerification({
-      scanType,
-      input: headline ? `${headline} — ${input}` : input,
-      submittedHostname,
-      urlReport,
-      claimedEntityName,
-      officialDomainsFromRegistry,
-    }),
-  ]);
+  // Stage 2 (FIRST): Search Google News, Google Fact-Checks & Official Web Registry BEFORE AI verdict
+  const { report: webVerification, googleLookup } = await runLiveWebVerification({
+    scanType,
+    input: headline ? `${headline} — ${input}` : input,
+    headline,
+    submittedHostname,
+    urlReport,
+    claimedEntityName,
+    officialDomainsFromRegistry,
+  });
+
+  // Inject real live Google News & official domain verification findings directly into the AI prompt
+  const liveGoogleContextBlock = [
+    googleLookup?.summaryForPrompt ? `\nLIVE GOOGLE NEWS & FACT-CHECK SEARCH RESULTS (retrieved right now):\n${googleLookup.summaryForPrompt}` : '',
+    webVerification
+      ? `\nLIVE OFFICIAL LINK & WEB VERIFICATION:\n- Link Authenticity: ${webVerification.link_authenticity}\n- News Verification Signal: ${webVerification.news_verification_verdict ?? 'NOT_APPLICABLE'}\n- Claimed Entity: ${webVerification.claimed_entity ?? 'None'}\n- Verified Official Domain: ${webVerification.official_domain ?? 'Unknown'}\n- Summary: ${webVerification.summary}`
+      : '',
+    scanType === 'news'
+      ? `\nCRITICAL FACT-CHECKING INSTRUCTION: Base your judgment strictly on the user's news claim AND the live Google News / fact-check articles retrieved above. If live Google News clarifications/fact-checks contradict or debunk the claim, classify as FAKE_NEWS (high risk_score 75-96) and cite the exact outlet(s) retrieved above. If multiple trusted mainstream outlets above directly report and corroborate the exact claim with no contradiction, classify as LIKELY_SAFE (low risk_score 8-22) and name the corroborating outlet(s) above. If no trusted Google News article corroborates a sensational claim, classify as SUSPICIOUS or FAKE_NEWS (if chain-message/hoax patterns exist). NEVER invent sources or URLs.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const enrichedPromptForGemini = `${promptForGemini}\n${liveGoogleContextBlock}`.trim();
+
+  // Stage 3: Run Gemini Structured Analysis informed by the live Google search findings
+  const geminiRes = await callGeminiWithRetry(enrichedPromptForGemini);
 
   const { output: aiOutput, fallbackReason } = geminiRes;
   const demoMode = !aiOutput;
 
-  // Add live web-search grounded sources into evidence links
+  // Add live Google News & web verification sources into evidence links
   if (webVerification?.sources.length) {
     for (const src of webVerification.sources) {
       extraEvidenceLinks.push({
         title: src.title,
-        source: 'Live Web Search Verification',
+        source: src.publisher
+          ? `${src.publisher}${src.published_at ? ` · ${src.published_at}` : ''}`
+          : 'Live Google Verification',
         url: src.url,
+        rating: src.is_fact_check ? 'Fact-Check / Clarification' : src.is_trusted_outlet ? 'Trusted News' : undefined,
       });
     }
   }
 
-  // Hybrid Merge: Rules + Forensics + Gemini + Live Web Verification
+  // Hybrid Merge: Rules + Forensics + Live Google News/Search + Gemini
   let finalScore = ruleScore;
   let finalVerdict = ruleVerdict;
   let finalCategory = ruleCategory;
@@ -737,7 +845,35 @@ ${combinedText}
   let finalExplanation = ruleExplanation;
   let finalAction = ruleAction;
   let finalRedFlags = [...ruleFlags];
-  let confidence = demoMode ? 74 : 90;
+  let confidence = demoMode ? 76 : 91;
+
+  // Apply deterministic Google News verification adjustments when in demo/fallback mode too
+  if (scanType === 'news' && webVerification) {
+    if (webVerification.news_verification_verdict === 'DEBUNKED_OR_DISPUTED') {
+      finalScore = Math.max(finalScore, 78);
+      finalVerdict = 'FAKE_NEWS';
+      finalRedFlags.unshift(
+        'Live Google News & fact-check search surfaced clarifying/debunking coverage that disputes this claim.'
+      );
+    } else if (
+      webVerification.news_verification_verdict === 'CORROBORATED_BY_NEWS' &&
+      ruleFlags.length === 0
+    ) {
+      finalScore = Math.min(finalScore, 14);
+      finalVerdict = 'LIKELY_SAFE';
+      finalCategory = 'Corroborated News Report';
+      finalSummary = webVerification.summary;
+    } else if (
+      webVerification.news_verification_verdict === 'UNVERIFIED_NOT_IN_NEWS' &&
+      finalScore < 35
+    ) {
+      finalScore = Math.max(finalScore, 38);
+      finalVerdict = 'SUSPICIOUS';
+      finalRedFlags.push(
+        'No corroborating articles found across trusted mainstream outlets on live Google News.'
+      );
+    }
+  }
 
   if (aiOutput) {
     const blended = Math.round(aiOutput.risk_score * 0.65 + ruleScore * 0.35);
@@ -749,6 +885,27 @@ ${combinedText}
 
     if (aiOutput.verdict === 'LIKELY_SAFE' && aiOutput.risk_score <= 20 && ruleFlags.length === 0) {
       finalScore = Math.min(aiOutput.risk_score, 18);
+    }
+
+    // News live Google corroboration / debunking alignment
+    if (scanType === 'news' && webVerification) {
+      if (
+        webVerification.news_verification_verdict === 'CORROBORATED_BY_NEWS' &&
+        aiOutput.verdict === 'LIKELY_SAFE' &&
+        ruleFlags.length === 0
+      ) {
+        finalScore = Math.min(aiOutput.risk_score, 16);
+      } else if (
+        webVerification.news_verification_verdict === 'DEBUNKED_OR_DISPUTED' &&
+        (aiOutput.verdict === 'FAKE_NEWS' || aiOutput.risk_score >= 60)
+      ) {
+        finalScore = Math.max(finalScore, 80);
+      } else if (
+        webVerification.news_verification_verdict === 'UNVERIFIED_NOT_IN_NEWS' &&
+        aiOutput.verdict === 'SUSPICIOUS'
+      ) {
+        finalScore = Math.max(finalScore, 42);
+      }
     }
 
     // Respect hard forensic OTP floors & genuine-official caps
@@ -807,7 +964,7 @@ ${combinedText}
     finalRedFlags = finalVerdict === 'LIKELY_SAFE' && finalScore < 20 ? [] : mergedFlags.slice(0, 10);
 
     const delta = Math.abs(aiOutput.risk_score - ruleScore);
-    confidence = Math.max(70, Math.min(97, 94 - Math.round(delta * 0.22)));
+    confidence = Math.max(72, Math.min(97, 94 - Math.round(delta * 0.22)));
   }
 
   const risk_level = mapRiskLevel(finalScore);

@@ -98,7 +98,7 @@ export function AutoShieldPage() {
       return;
     }
     await triggerDeviceNotification(
-      'TRUTH SHIELD AI — Test Alert',
+      'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM — Test Alert',
       '24/7 scam alerts are active on this device.'
     );
   };
@@ -115,7 +115,7 @@ export function AutoShieldPage() {
             24/7 Auto-Shield Protection
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-            Install TRUTH SHIELD AI on your phone for everyday automatic protection: Share-to-Scan directly from WhatsApp/SMS, Clipboard Auto-Guard when switching back to the app, instant scam notifications, and offline on-device fraud detection.
+            Install AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM on your phone for everyday automatic protection: Share-to-Scan directly from WhatsApp/SMS, Clipboard Auto-Guard when switching back to the app, instant scam notifications, and offline on-device fraud detection.
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export function AutoShieldPage() {
                   Clipboard Auto-Guard (On App Return)
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Copy any suspicious SMS, WhatsApp forward, or link — the moment you switch back to TRUTH SHIELD AI, it checks the copied item automatically and alerts you if risky.
+                  Copy any suspicious SMS, WhatsApp forward, or link — the moment you switch back to AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM, it checks the copied item automatically and alerts you if risky.
                 </p>
               </div>
               <button
@@ -330,11 +330,11 @@ export function AutoShieldPage() {
               Share Directly From WhatsApp, SMS, or Chrome
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Once installed on your Android phone, TRUTH SHIELD AI registers as a system <strong>Share Target</strong>:
+              Once installed on your Android phone, AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM registers as a system <strong>Share Target</strong>:
             </p>
             <ol className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-decimal pl-5">
               <li>Long-press any suspicious WhatsApp message, SMS, or browser link.</li>
-              <li>Tap <strong>Share</strong> and choose <strong>TRUTH SHIELD AI</strong>.</li>
+              <li>Tap <strong>Share</strong> and choose <strong>AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM</strong>.</li>
               <li>The app opens directly to automatic detection and immediately warns you if it is a scam or phishing link.</li>
             </ol>
           </div>
@@ -450,7 +450,7 @@ export function AutoShieldPage() {
         <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
         <p>
           <strong className="text-slate-800 dark:text-slate-200">Mobile OS Privacy Boundary:</strong>{' '}
-          As an installed Progressive Web App (PWA), TRUTH SHIELD AI protects you 24/7 via offline on-device scanning, Android Share-to-Scan from WhatsApp/SMS, Clipboard Auto-Guard when returning to the app, and device threat notifications. For privacy, Android and iOS do not allow web apps to silently read private SMS inboxes or WhatsApp notifications in the background—fully silent SMS/notification interception requires a dedicated native Android/iOS companion app with OS-level notification-listener permission.
+          As an installed Progressive Web App (PWA), AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM protects you 24/7 via offline on-device scanning, Android Share-to-Scan from WhatsApp/SMS, Clipboard Auto-Guard when returning to the app, and device threat notifications. For privacy, Android and iOS do not allow web apps to silently read private SMS inboxes or WhatsApp notifications in the background—fully silent SMS/notification interception requires a dedicated native Android/iOS companion app with OS-level notification-listener permission.
         </p>
       </section>
     </div>

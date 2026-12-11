@@ -193,7 +193,7 @@ export function AutoShieldProvider({ children }: { children: React.ReactNode }) 
     if (perm === 'granted') {
       updateSettings({ notificationsEnabled: true });
       await triggerDeviceNotification(
-        'TRUTH SHIELD AI — 24/7 Alerts Active',
+        'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM — 24/7 Alerts Active',
         'You will be alerted immediately whenever Auto-Shield detects a scam message or phishing link.'
       );
     } else {
@@ -243,7 +243,7 @@ export function AutoShieldProvider({ children }: { children: React.ReactNode }) 
         if (settings.notificationsEnabled && notificationPermission === 'granted') {
           await triggerDeviceNotification(
             `${result.risk_level} RISK (${result.risk_score}/100) — ${result.verdict.replace('_', ' ')}`,
-            `${result.summary} Open TRUTH SHIELD AI for recommended action.`
+            `${result.summary} Open AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM for recommended action.`
           );
         }
       }

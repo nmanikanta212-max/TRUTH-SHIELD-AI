@@ -21,7 +21,8 @@ export function exportScanResultPdf(result: ScanResult): void {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('TRUTH SHIELD AI — Verification Report', margin, 38);
+  doc.setFontSize(13);
+  doc.text('AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM — Report', margin, 38);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(148, 163, 184);
@@ -114,13 +115,30 @@ export function exportScanResultPdf(result: ScanResult): void {
   writeSection('Recommended Action', result.recommended_action);
   writeSection('Analyzed Input', result.original_input.slice(0, 1200));
 
-  if (result.web_verification && result.web_verification.link_authenticity !== 'NOT_APPLICABLE') {
-    writeSection('Live Web & Official Domain Verification', [
-      `Authenticity: ${result.web_verification.link_authenticity.replace(/_/g, ' ')}`,
-      `Organization: ${result.web_verification.claimed_entity ?? 'N/A'} | Official Domain: ${result.web_verification.official_domain ?? 'N/A'}`,
-      `Submitted Domain: ${result.web_verification.submitted_domain ?? 'N/A'}`,
-      result.web_verification.summary,
-    ]);
+  if (
+    result.web_verification &&
+    (result.web_verification.link_authenticity !== 'NOT_APPLICABLE' ||
+      (result.web_verification.news_verification_verdict &&
+        result.web_verification.news_verification_verdict !== 'NOT_APPLICABLE'))
+  ) {
+    const wv = result.web_verification;
+    const lines: string[] = [];
+    if (wv.news_verification_verdict && wv.news_verification_verdict !== 'NOT_APPLICABLE') {
+      lines.push(
+        `Google News Verification: ${wv.news_verification_verdict.replace(/_/g, ' ')} (${wv.google_news_hits ?? 0} article(s), ${wv.trusted_outlet_hits ?? 0} trusted, ${wv.fact_check_hits ?? 0} fact-check)`
+      );
+    }
+    if (wv.search_query) {
+      lines.push(`Google Search Query: "${wv.search_query}"`);
+    }
+    if (wv.link_authenticity !== 'NOT_APPLICABLE') {
+      lines.push(`Link Authenticity: ${wv.link_authenticity.replace(/_/g, ' ')}`);
+      lines.push(
+        `Organization: ${wv.claimed_entity ?? 'N/A'} | Official Domain: ${wv.official_domain ?? 'N/A'} | Submitted: ${wv.submitted_domain ?? 'N/A'}`
+      );
+    }
+    lines.push(wv.summary);
+    writeSection('Live Google Search, News & Official Verification', lines);
   }
 
   if (result.otp_forensics && result.otp_forensics.is_otp_or_bank_message) {

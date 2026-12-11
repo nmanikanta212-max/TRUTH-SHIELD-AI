@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'TRUTH SHIELD AI',
-          short_name: 'TruthShield',
+          name: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM',
+          short_name: 'Scam & News AI',
           description: '24/7 AI-assisted scam message, phishing URL, and fake news detector with offline rule protection and Share-to-Scan.',
           theme_color: '#060A14',
           background_color: '#060A14',

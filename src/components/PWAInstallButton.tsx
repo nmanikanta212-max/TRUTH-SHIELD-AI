@@ -44,14 +44,14 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'primary' }> = (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Install TRUTH SHIELD AI on your phone"
+          aria-label="Install AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM on your phone"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4"
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  Install TRUTH SHIELD AI on Your Phone
+                  Install AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM on Your Phone
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   Runs full-screen like a native app with offline protection and Android Share-to-Scan.
@@ -82,7 +82,7 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'primary' }> = (
                   <ol className="space-y-1.5 list-decimal pl-5 text-xs sm:text-sm">
                     <li>Tap the browser menu (<strong>⋮</strong>) in the top right corner.</li>
                     <li>Select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-                    <li>Once installed, you can share any WhatsApp/SMS message straight to <strong>TRUTH SHIELD AI</strong>!</li>
+                    <li>Once installed, you can share any WhatsApp/SMS message straight to <strong>AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM</strong>!</li>
                   </ol>
                 </div>
                 <div className="pt-3 border-t border-slate-200 dark:border-slate-800">

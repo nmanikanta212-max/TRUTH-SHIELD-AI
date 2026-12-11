@@ -2,7 +2,7 @@ export type Language = 'en' | 'te';
 
 export const translations: Record<Language, Record<string, string>> = {
   en: {
-    brand: 'TRUTH SHIELD AI',
+    brand: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM',
     taglinePrimary: 'Think · Verify · Stay Safe',
     taglineSecondary: 'Detect. Analyze. Stay Protected.',
     navHome: 'Home',
@@ -24,7 +24,7 @@ export const translations: Record<Language, Record<string, string>> = {
     saveHistoryOn: 'On (PII Masked)',
     heroHeadline: 'Spot scams, phishing links, and misinformation before you click.',
     heroSubcopy:
-      'TRUTH SHIELD AI combines deterministic cybersecurity rules with real-time AI analysis to inspect suspicious SMS, WhatsApp forwards, URLs, and news claims — explaining every warning sign in plain English and Telugu.',
+      'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM combines deterministic cybersecurity rules with real-time AI analysis to inspect suspicious SMS, WhatsApp forwards, URLs, and news claims — explaining every warning sign in plain English and Telugu.',
     heroPrimaryCta: 'Scan a Message Now',
     heroSecondaryCta: 'View Illustrative Example',
     moduleMessageTitle: 'Scan Message',
@@ -60,7 +60,7 @@ export const translations: Record<Language, Record<string, string>> = {
     newsUrlLabel: 'Source / Article URL (Optional — inspected server-side only)',
     newsScanButton: 'Verify News Claim',
     urlScannerTitle: 'URL Safety & Phishing Checker',
-    urlScannerSubtitle: 'Check suspicious links safely. TRUTH SHIELD AI inspects URLs strictly server-side and never opens them in your browser.',
+    urlScannerSubtitle: 'Check suspicious links safely. AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM inspects URLs strictly server-side and never opens them in your browser.',
     urlInputLabel: 'Suspicious Link or Domain',
     urlScanButton: 'Inspect URL Safely',
     urlSafetyNote: 'Zero-click protection: Your browser never connects to the submitted URL. Internal/private network addresses are blocked.',
@@ -84,12 +84,12 @@ export const translations: Record<Language, Record<string, string>> = {
     awarenessSubtitle: 'Recognize the most common digital frauds targeting citizens across India and learn what to do immediately if targeted.',
     emergencyTitle: 'What to do if you were scammed (India)',
     emergencyDesc: 'Act within the first "golden hour" to freeze fraudulent bank transfers.',
-    aboutTitle: 'About TRUTH SHIELD AI',
+    aboutTitle: 'About AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM',
     contactTitle: 'Contact, Feedback & Suspicious Content Reporting',
-    illustrativeBanner: 'Illustrative example (not a live result) — demonstrates how TRUTH SHIELD AI scores and explains a classic lottery OTP scam.',
+    illustrativeBanner: 'Illustrative example (not a live result) — demonstrates how AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM scores and explains a classic lottery OTP scam.',
   },
   te: {
-    brand: 'TRUTH SHIELD AI',
+    brand: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM',
     taglinePrimary: 'ఆలోచించండి · ధృవీకరించండి · సురక్షితంగా ఉండండి',
     taglineSecondary: 'గుర్తించండి. విశ్లేషించండి. రక్షణ పొందండి.',
     navHome: 'హోమ్',
@@ -111,7 +111,7 @@ export const translations: Record<Language, Record<string, string>> = {
     saveHistoryOn: 'ఆన్ (వివరాలు మాస్క్)',
     heroHeadline: 'క్లిక్ చేసే ముందే మోసాలు, ఫిషింగ్ లింక్‌లు మరియు తప్పుడు వార్తలను గుర్తించండి.',
     heroSubcopy:
-      'TRUTH SHIELD AI సైబర్ సెక్యూరిటీ నియమాలను మరియు AI విశ్లేషణను కలిపి అనుమానాస్పద SMS, వాట్సాప్ ఫార్వర్డ్‌లు, లింక్‌లు మరియు వార్తలను తనిఖీ చేసి తెలుగు మరియు ఇంగ్లీష్‌లో సరళంగా వివరిస్తుంది.',
+      'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM సైబర్ సెక్యూరిటీ నియమాలను మరియు AI విశ్లేషణను కలిపి అనుమానాస్పద SMS, వాట్సాప్ ఫార్వర్డ్‌లు, లింక్‌లు మరియు వార్తలను తనిఖీ చేసి తెలుగు మరియు ఇంగ్లీష్‌లో సరళంగా వివరిస్తుంది.',
     heroPrimaryCta: 'సందేశాన్ని తనిఖీ చేయండి',
     heroSecondaryCta: 'ఉదాహరణ ఫలితం చూడండి',
     moduleMessageTitle: 'సందేశ స్కానర్',
@@ -171,8 +171,8 @@ export const translations: Record<Language, Record<string, string>> = {
     awarenessSubtitle: 'భారతదేశంలో సాధారణంగా జరిగే ఆన్‌లైన్ మోసాలను తెలుసుకోండి మరియు మోసపోయినట్లయితే వెంటనే ఏం చేయాలో నేర్చుకోండి.',
     emergencyTitle: 'మీరు మోసపోయినట్లయితే వెంటనే ఏం చేయాలి? (భారతదేశం)',
     emergencyDesc: 'మోసపూరిత బ్యాంక్ లావాదేవీని నిలిపివేయడానికి మొదటి గంటలోనే ఫిర్యాదు చేయండి.',
-    aboutTitle: 'TRUTH SHIELD AI గురించి',
+    aboutTitle: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM గురించి',
     contactTitle: 'సంప్రదించండి, అభిప్రాయం & అనుమానాస్పద కంటెంట్ రిపోర్ట్',
-    illustrativeBanner: 'ఉదాహరణ ఫలితం (లైవ్ స్కాన్ కాదు) — లాటరీ ఓటీపీ మోసాన్ని TRUTH SHIELD AI ఎలా వివరిస్తుందో చూపిస్తుంది.',
+    illustrativeBanner: 'ఉదాహరణ ఫలితం (లైవ్ స్కాన్ కాదు) — లాటరీ ఓటీపీ మోసాన్ని AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM ఎలా వివరిస్తుందో చూపిస్తుంది.',
   },
 };

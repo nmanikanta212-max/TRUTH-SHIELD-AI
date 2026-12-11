@@ -1,8 +1,8 @@
-# TRUTH SHIELD AI
+# AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM
 
 **Think · Verify · Stay Safe** — *Detect. Analyze. Stay Protected.*
 
-TRUTH SHIELD AI is a full-stack, responsive cybersecurity & misinformation detection web application that identifies scam messages, phishing URLs, and fake news claims, and explains its findings in plain English and Telugu.
+AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM is a full-stack, responsive cybersecurity & misinformation detection web application that identifies scam messages, phishing URLs, and fake news claims, and explains its findings in plain English and Telugu.
 
 ---
 
@@ -27,7 +27,7 @@ TRUTH SHIELD AI is a full-stack, responsive cybersecurity & misinformation detec
 | `60 – 84` | **HIGH** | **ORANGE** | Multiple suspicious indicators detected |
 | `85 – 100` | **CRITICAL** | **RED** | Strong evidence of malicious or fraudulent activity |
 
-> **Important Notice**: TRUTH SHIELD AI provides AI-assisted risk assessments and never guarantees absolute safety or 100% falsehood.
+> **Important Notice**: AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM provides AI-assisted risk assessments and never guarantees absolute safety or 100% falsehood.
 
 ---
 

@@ -73,7 +73,7 @@ const SCAM_GUIDES = [
       'Subtle character swaps (0 instead of o, 1 instead of l), extra hyphens, or unencrypted http://.',
       'Shortened links hiding the real domain name.',
     ],
-    tip: 'Inspect every unknown URL in TRUTH SHIELD AI first, or type the official domain manually.',
+    tip: 'Inspect every unknown URL in AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM first, or type the official domain manually.',
     testPath: '/scan/url',
   },
   {
@@ -99,7 +99,7 @@ const SCAM_GUIDES = [
       'Prompts like "Forward to 10 people" or "Share before it gets deleted".',
       'Vague attributions ("UNESCO declared", "a friend in the ministry") with zero primary source.',
     ],
-    tip: 'Pause before forwarding. Check PIB Fact Check, official ministry portals, or TRUTH SHIELD AI News Checker.',
+    tip: 'Pause before forwarding. Check PIB Fact Check, official ministry portals, or AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM News Checker.',
     testPath: '/scan/news',
   },
 ];

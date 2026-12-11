@@ -7,27 +7,27 @@ import { api } from '../lib/api';
 
 const SAMPLE_NEWS = [
   {
+    label: 'Fake UPI Fee News (Debunked on Google)',
+    headline: 'BREAKING: RBI announces Rs 500 mandatory fee on every UPI transaction from tomorrow!',
+    text: 'SHOCKING! Reserve Bank of India has secretly ordered banks to charge Rs 500 fee on every UPI payment from tomorrow. Forward this alert to 10 WhatsApp groups before it is deleted!',
+    url: '',
+  },
+  {
+    label: 'Real News (Corroborated on Google)',
+    headline: 'ISRO successfully conducts 2nd integrated air drop test for Gaganyaan mission',
+    text: 'ISRO successfully conducted the second integrated air drop test as part of preparations for the Gaganyaan human spaceflight mission, as reported by News On AIR and major Indian outlets.',
+    url: '',
+  },
+  {
     label: 'Miracle Health Chain Forward',
     headline: 'SHOCKING TRUTH!! Doctors hate this 100% cure for diabetes in 3 days!',
     text: 'WHO secretly confirmed drinking hot lemon water with turmeric at 5 AM cures diabetes and cancer in 3 days. The media refuses to tell you this! Forward this to 10 groups before it is deleted!',
     url: '',
   },
   {
-    label: 'Fake Govt Cash Handout',
-    headline: 'Free Laptop and ₹15,000 Cash Scheme for All Students Announced Today',
-    text: 'Government distributing ₹15,000 and free laptops to every citizen under a new emergency scheme. Apply before midnight and send to 10 contacts on WhatsApp to activate your registration.',
-    url: '',
-  },
-  {
     label: 'Telugu Viral Rumor',
     headline: 'షాకింగ్ నిజం! రేపటి నుండి అన్ని ఏటీఎంలు 5 రోజులు బంద్!',
     text: 'రేపటి నుండి దేశవ్యాప్తంగా అన్ని బ్యాంక్ ఏటీఎంలు 5 రోజులు మూసివేయబడతాయని ఆర్బీఐ రహస్యంగా ఆదేశించింది. తొలగించకముందే 10 మందికి షేర్ చేయండి.',
-    url: '',
-  },
-  {
-    label: 'Unverified Breaking Claim',
-    headline: 'Major national highway toll policy reportedly changing next month',
-    text: 'Multiple social media posts claim a sudden overnight change to highway toll billing starting next week, though no official press release from NHAI or PIB is linked yet.',
     url: '',
   },
 ];

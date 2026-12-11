@@ -194,7 +194,7 @@ app.get('/api/health', (_req, res) => {
   const geminiReady = hasConfiguredGeminiKey();
   res.json({
     status: 'ok',
-    service: 'TRUTH SHIELD AI',
+    service: 'AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM',
     mode: geminiReady ? 'LIVE_AI' : 'DEMO_MODE',
     demo_mode: !geminiReady,
     gemini_model: getActiveGeminiModel(),
@@ -649,7 +649,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`TRUTH SHIELD AI listening on http://0.0.0.0:${PORT}`);
+    console.log(`AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM listening on http://0.0.0.0:${PORT}`);
   });
 }
 

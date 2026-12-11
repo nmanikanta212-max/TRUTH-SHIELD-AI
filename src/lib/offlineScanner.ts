@@ -166,7 +166,7 @@ export function runOfflineLocalScan(rawInput: string, forcedType?: ScanType): Sc
     red_flags: redFlags,
     explanation:
       redFlags.length > 0
-        ? 'Analyzed locally on your device using TRUTH SHIELD AI offline cybersecurity rules. Re-run when online for full AI verification and live reputation checks.'
+        ? 'Analyzed locally on your device using AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM offline cybersecurity rules. Re-run when online for full AI verification and live reputation checks.'
         : 'No common fraud patterns matched locally. Always verify unfamiliar senders when back online.',
     recommended_action:
       score >= 30

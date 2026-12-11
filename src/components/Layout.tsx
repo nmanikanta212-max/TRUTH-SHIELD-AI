@@ -70,14 +70,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#060A14] dark:text-slate-100 transition-colors duration-200">
       {/* Sticky Primary Top Bar — Strict 3-Zone Contract, compact height for portrait & landscape */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-[#060A14]/90 backdrop-blur-md">
-        <div className="max-w-[1280px] mx-auto safe-px h-14 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Wordmark (single line, no badges) */}
+        <div className="max-w-[1280px] mx-auto safe-px h-14 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
-            className="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md"
+            title="AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM"
+            className="font-display text-xs sm:text-sm font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 min-w-0 max-w-[230px] sm:max-w-[360px] xl:max-w-[440px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md"
           >
             <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
-            <span>TRUTH SHIELD AI</span>
+            <span className="truncate">AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM</span>
           </Link>
 
           {/* Zone 2: 5 concise single-line text links */}
@@ -306,8 +307,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-[1280px] mx-auto safe-px py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           <div className="space-y-2">
             <div className="font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-              <span>TRUTH SHIELD AI</span>
+              <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+              <span className="text-xs sm:text-sm leading-snug">AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm">
               {t('taglinePrimary')} · {t('privacyShort')}
@@ -360,8 +361,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           />
           <aside className="relative z-10 w-80 max-w-[85vw] h-full overflow-y-auto bg-white dark:bg-[#0B1120] border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col gap-5">
             <div className="flex items-center justify-between">
-              <span className="font-display font-bold text-base text-slate-900 dark:text-white">
-                TRUTH SHIELD AI
+              <span className="font-display font-bold text-xs leading-snug text-slate-900 dark:text-white pr-2">
+                AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM
               </span>
               <button
                 type="button"

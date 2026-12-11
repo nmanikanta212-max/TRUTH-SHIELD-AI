@@ -280,7 +280,7 @@ export function ContactPage() {
 
           <div className="space-y-2">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-              How helpful was TRUTH SHIELD AI?
+              How helpful was AI-POWERED SCAM AND FAKE NEWS DETECTION SYSTEM?
             </span>
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((num) => (
