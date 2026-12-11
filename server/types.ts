@@ -19,6 +19,60 @@ export interface EvidenceLink {
   rating?: string;
 }
 
+export interface WebVerificationSource {
+  title: string;
+  url: string;
+}
+
+export interface WebVerificationReport {
+  link_authenticity:
+    | 'OFFICIAL_VERIFIED'
+    | 'FAKE_OR_SPOOFED'
+    | 'SUSPICIOUS_UNVERIFIED'
+    | 'NOT_APPLICABLE';
+  claimed_entity: string | null;
+  official_domain: string | null;
+  submitted_domain: string | null;
+  domain_matches_official: boolean | null;
+  summary: string;
+  sources: WebVerificationSource[];
+  grounded_via_live_search: boolean;
+}
+
+export interface OtpForensicCheck {
+  label: string;
+  status: 'PASS' | 'WARN' | 'FAIL';
+  detail: string;
+}
+
+export interface OtpForensicReport {
+  is_otp_or_bank_message: boolean;
+  authenticity_verdict:
+    | 'LIKELY_OFFICIAL_BANK_OTP'
+    | 'FAKE_SPAM_NOT_OFFICIAL_BANK'
+    | 'SUSPICIOUS_VERIFY_SENDER'
+    | 'NOT_BANK_OTP';
+  claimed_bank: string | null;
+  sender_id_checked: string | null;
+  sender_header_status:
+    | 'OFFICIAL_DLT_MATCH'
+    | 'VALID_DLT_FORMAT_UNCONFIRMED'
+    | 'PERSONAL_MOBILE_FAKE'
+    | 'UNOFFICIAL_OR_SUSPICIOUS'
+    | 'NOT_PROVIDED';
+  official_bank_domains: string[];
+  official_dlt_headers: string[];
+  embedded_links_found: Array<{
+    url: string;
+    hostname: string;
+    is_official_bank_domain: boolean;
+  }>;
+  callback_numbers_found: string[];
+  detail_checks: OtpForensicCheck[];
+  summary: string;
+  verification_boundary_note: string;
+}
+
 export interface UrlTechnicalReport {
   normalized_url: string;
   scheme: string;
@@ -30,6 +84,15 @@ export interface UrlTechnicalReport {
   tld: string;
   suspicious_tld: boolean;
   lookalike_brand: string | null;
+  dns_resolved?: boolean;
+  tls_valid?: boolean | null;
+  tls_issuer?: string | null;
+  tls_subject?: string | null;
+  official_domain_match?: {
+    entity: string;
+    official_domains: string[];
+    is_official: boolean;
+  } | null;
   redirect_chain: Array<{ url: string; status: number }>;
   redirect_blocked_reason: string | null;
   reputation_checks: Array<{
@@ -59,6 +122,8 @@ export interface ScanResult {
   highlighted_terms: string[];
   evidence_links: EvidenceLink[];
   url_report?: UrlTechnicalReport;
+  web_verification?: WebVerificationReport;
+  otp_forensics?: OtpForensicReport;
   rule_score: number;
   ai_score: number | null;
   demo_mode: boolean;

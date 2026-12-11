@@ -31,14 +31,18 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
 export const api = {
   getHealth: () => requestJson<HealthResponse>('/api/health'),
 
-  analyzeMessage: async (text: string, save_to_history: boolean): Promise<ScanResult> => {
+  analyzeMessage: async (
+    text: string,
+    save_to_history: boolean,
+    sender_id?: string
+  ): Promise<ScanResult> => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return runOfflineLocalScan(text, 'message');
     }
     try {
       return await requestJson<ScanResult>('/api/analyze/message', {
         method: 'POST',
-        body: JSON.stringify({ text, save_to_history }),
+        body: JSON.stringify({ text, save_to_history, sender_id: sender_id?.trim() || undefined }),
       });
     } catch (err) {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {

@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  Building2,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
   Flag,
+  Globe,
   Info,
   RotateCcw,
   Share2,
   ShieldAlert,
   ShieldCheck,
+  XCircle,
 } from 'lucide-react';
 import { HighlightedText } from '../components/HighlightedText';
 import { RiskGauge } from '../components/RiskGauge';
@@ -411,13 +415,233 @@ export function ResultPage() {
         </div>
       </section>
 
+      {/* Live Web Search Official-Link Verification Card */}
+      {result.web_verification && result.web_verification.link_authenticity !== 'NOT_APPLICABLE' && (
+        <section
+          className={`rounded-2xl border p-6 space-y-4 bg-white dark:bg-[#0B1120] ${
+            result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
+              ? 'border-emerald-500/40'
+              : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
+                ? 'border-red-500/45'
+                : 'border-amber-500/40'
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                <Globe className="w-4 h-4" />
+                <span>
+                  {result.web_verification.grounded_via_live_search
+                    ? 'Live Web Search & Official Link Verification'
+                    : 'Official Domain Registry Verification'}
+                </span>
+              </div>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
+                  ? 'REAL — Verified Official Website Link'
+                  : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
+                    ? 'FAKE / SPOOFED — Does Not Match Official Website'
+                    : 'UNVERIFIED — Requires Caution'}
+              </h2>
+            </div>
+
+            <span
+              className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${
+                result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
+                  ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
+                  : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
+                    ? 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/10'
+                    : 'border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10'
+              }`}
+            >
+              {result.web_verification.link_authenticity === 'OFFICIAL_VERIFIED'
+                ? 'OFFICIAL MATCH'
+                : result.web_verification.link_authenticity === 'FAKE_OR_SPOOFED'
+                  ? 'FAKE / UNOFFICIAL'
+                  : 'UNVERIFIED'}
+            </span>
+          </div>
+
+          {(result.web_verification.submitted_domain ||
+            result.web_verification.official_domain ||
+            result.web_verification.claimed_entity) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 text-xs">
+              <div className="space-y-1">
+                <div className="text-slate-500 dark:text-slate-400">Organization / Brand</div>
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  {result.web_verification.claimed_entity ?? 'Not specified'}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-slate-500 dark:text-slate-400">Submitted Domain</div>
+                <div className="font-mono font-semibold text-slate-900 dark:text-white break-all">
+                  {result.web_verification.submitted_domain ?? 'No link in input'}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-slate-500 dark:text-slate-400">Verified Official Domain</div>
+                <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 break-all">
+                  {result.web_verification.official_domain ?? 'No official domain matched'}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            {result.web_verification.summary}
+          </p>
+
+          {result.web_verification.sources.length > 0 && (
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Live Web Search Sources ({result.web_verification.sources.length})
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {result.web_verification.sources.map((src, idx) => {
+                  const href = safeExternalUrl(src.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={idx}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-xs font-medium text-blue-600 dark:text-blue-400 hover:border-blue-500 transition-colors max-w-full"
+                    >
+                      <span className="truncate max-w-[240px]">{src.title}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Bank OTP & SMS Server Forensic Breakdown Card */}
+      {result.otp_forensics && result.otp_forensics.is_otp_or_bank_message && (
+        <section
+          className={`rounded-2xl border p-6 space-y-5 bg-white dark:bg-[#0B1120] ${
+            result.otp_forensics.authenticity_verdict === 'LIKELY_OFFICIAL_BANK_OTP'
+              ? 'border-emerald-500/40'
+              : result.otp_forensics.authenticity_verdict === 'FAKE_SPAM_NOT_OFFICIAL_BANK'
+                ? 'border-red-500/45'
+                : 'border-amber-500/40'
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                <Building2 className="w-4 h-4" />
+                <span>Direct Bank Server OTP Forensic Inspection</span>
+              </div>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {result.otp_forensics.authenticity_verdict === 'LIKELY_OFFICIAL_BANK_OTP'
+                  ? 'TRUE — Matches Official Direct Bank OTP Standards'
+                  : result.otp_forensics.authenticity_verdict === 'FAKE_SPAM_NOT_OFFICIAL_BANK'
+                    ? 'FALSE / SPAM — Not Generated by Official Bank Server'
+                    : 'UNVERIFIED — Confirm Official Bank Sender Header'}
+              </h2>
+            </div>
+
+            <span
+              className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border ${
+                result.otp_forensics.authenticity_verdict === 'LIKELY_OFFICIAL_BANK_OTP'
+                  ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
+                  : result.otp_forensics.authenticity_verdict === 'FAKE_SPAM_NOT_OFFICIAL_BANK'
+                    ? 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/10'
+                    : 'border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10'
+              }`}
+            >
+              {result.otp_forensics.authenticity_verdict === 'LIKELY_OFFICIAL_BANK_OTP'
+                ? 'OFFICIAL BANK FORMAT'
+                : result.otp_forensics.authenticity_verdict === 'FAKE_SPAM_NOT_OFFICIAL_BANK'
+                  ? 'FAKE / SPAM'
+                  : 'VERIFY SENDER'}
+            </span>
+          </div>
+
+          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            {result.otp_forensics.summary}
+          </p>
+
+          {/* Bank Metadata Reference Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 text-xs">
+            <div className="space-y-1">
+              <div className="text-slate-500 dark:text-slate-400">Bank / Institution Referenced</div>
+              <div className="font-semibold text-slate-900 dark:text-white">
+                {result.otp_forensics.claimed_bank ?? 'Generic Banking / OTP SMS'}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-slate-500 dark:text-slate-400">Sender ID Checked</div>
+              <div className="font-mono font-semibold text-slate-900 dark:text-white">
+                {result.otp_forensics.sender_id_checked ?? 'Not provided (text-only audit)'}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-slate-500 dark:text-slate-400">Official TRAI DLT Headers</div>
+              <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                {result.otp_forensics.official_dlt_headers.length > 0
+                  ? result.otp_forensics.official_dlt_headers.slice(0, 4).join(', ')
+                  : '6-letter Bank DLT Code'}
+              </div>
+            </div>
+          </div>
+
+          {/* Microscopic Every-Detail Checklist */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Detailed Forensic Check Breakdown ({result.otp_forensics.detail_checks.length} Checks)
+            </h3>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+              {result.otp_forensics.detail_checks.map((chk, idx) => (
+                <div key={idx} className="p-3.5 flex items-start gap-3 bg-white dark:bg-[#0B1120]">
+                  {chk.status === 'PASS' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  ) : chk.status === 'FAIL' ? (
+                    <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  )}
+                  <div className="min-w-0 space-y-0.5 flex-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-900 dark:text-white">{chk.label}</span>
+                      <span
+                        className={`font-mono font-bold ${
+                          chk.status === 'PASS'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : chk.status === 'FAIL'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                        }`}
+                      >
+                        {chk.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {chk.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {result.otp_forensics.verification_boundary_note}
+          </p>
+        </section>
+      )}
+
       {/* Server-Side URL Technical Report (if present) */}
       {result.url_report && (
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] p-6 space-y-4">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             {t('technicalUrlDetails')}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
             <div className="space-y-1">
               <div className="text-slate-500 dark:text-slate-400">Hostname</div>
               <div className="font-mono font-semibold text-slate-900 dark:text-white break-all">
@@ -428,6 +652,22 @@ export function ResultPage() {
               <div className="text-slate-500 dark:text-slate-400">HTTPS Encryption</div>
               <div className="font-semibold text-slate-900 dark:text-white">
                 {result.url_report.uses_https ? 'Yes (HTTPS)' : 'No (Unencrypted HTTP)'}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-slate-500 dark:text-slate-400">TLS Certificate</div>
+              <div className="font-semibold text-slate-900 dark:text-white">
+                {result.url_report.tls_valid === true
+                  ? `Valid${result.url_report.tls_issuer ? ` (${result.url_report.tls_issuer})` : ''}`
+                  : result.url_report.tls_valid === false
+                    ? 'Invalid / None'
+                    : 'Not inspected'}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-slate-500 dark:text-slate-400">DNS Status</div>
+              <div className="font-semibold text-slate-900 dark:text-white">
+                {result.url_report.dns_resolved === false ? 'Unresolved' : 'Resolved'}
               </div>
             </div>
             <div className="space-y-1">

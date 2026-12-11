@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageSquareWarning, Mic, MicOff, Shield, Trash2 } from 'lucide-react';
+import { Building2, MessageSquareWarning, Mic, MicOff, Shield, Trash2 } from 'lucide-react';
 import { ScanningOverlay } from '../components/ScanningOverlay';
 import { useApp } from '../context/AppContext';
 import { api } from '../lib/api';
@@ -8,19 +8,33 @@ import { api } from '../lib/api';
 interface SampleItem {
   label: string;
   tag: string;
+  senderId?: string;
   text: string;
 }
 
 const SAMPLE_MESSAGES: SampleItem[] = [
   {
-    label: 'Lottery OTP Scam (EN)',
-    tag: 'High Risk',
-    text: 'Congratulations! You won ₹25,00,000 in the National Lucky Draw. Click http://claim-prize-now.xyz immediately and share your bank OTP to release your prize within 30 minutes!',
+    label: 'Genuine Bank Server OTP (SBI)',
+    tag: 'Official DLT',
+    senderId: 'AX-SBIINB-S',
+    text: 'Dear Customer, 482910 is your OTP for UPI transaction of Rs. 1,250.00 on A/c XX4821. Valid for 10 mins. Do not share this OTP with anyone. - SBI',
+  },
+  {
+    label: 'Fake Bank OTP Scam (Mobile #)',
+    tag: 'Fake / Spam',
+    senderId: '+91 9876543210',
+    text: 'URGENT: Your SBI KYC is suspended! Your account will be blocked in 2 hours. Click http://sbi-kyc-update.xyz immediately and share your OTP or call 9876543210 to cancel.',
   },
   {
     label: 'Bank KYC Alert (తెలుగు)',
     tag: 'Telugu Scam',
+    senderId: '+91 9123456789',
     text: 'అత్యవసరం! మీ బ్యాంక్ ఖాతా కేవైసీ గడువు ముగిసింది. 2 గంటల్లో మీ ఖాతా బ్లాక్ అవుతుంది. వెంటనే ఈ లింక్ ఓపెన్ చేసి మీ ఓటీపీ మరియు పిన్ నంబర్ అప్‌డేట్ చేయండి: http://sbi-kyc-update.xyz',
+  },
+  {
+    label: 'Lottery OTP Scam (EN)',
+    tag: 'High Risk',
+    text: 'Congratulations! You won ₹25,00,000 in the National Lucky Draw. Click http://claim-prize-now.xyz immediately and share your bank OTP to release your prize within 30 minutes!',
   },
   {
     label: 'Fake Part-Time Job',
@@ -59,6 +73,7 @@ export function MessageScannerPage() {
   const navigate = useNavigate();
 
   const [text, setText] = useState('');
+  const [senderId, setSenderId] = useState('');
   const [voiceLang, setVoiceLang] = useState<'en-IN' | 'te-IN'>(lang === 'te' ? 'te-IN' : 'en-IN');
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -135,7 +150,7 @@ export function MessageScannerPage() {
     setError(null);
     setScanning(true);
     try {
-      const result = await api.analyzeMessage(text, saveHistoryConsent);
+      const result = await api.analyzeMessage(text, saveHistoryConsent, senderId);
       setLastResult(result);
       navigate('/results');
     } catch (err) {
@@ -149,13 +164,13 @@ export function MessageScannerPage() {
       <div className="space-y-2">
         <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400 text-sm font-semibold">
           <MessageSquareWarning className="w-5 h-5" />
-          <span>Module A · Message Protection</span>
+          <span>Module A · Message & Bank OTP Forensic Protection</span>
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           {t('messageScannerTitle')}
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          {t('messageScannerSubtitle')}
+          {t('messageScannerSubtitle')} Includes microscopic Bank OTP authenticity checks (TRAI DLT sender headers, embedded links, callback numbers, and live web verification).
         </p>
       </div>
 
@@ -166,9 +181,32 @@ export function MessageScannerPage() {
           onSubmit={handleScan}
           className="rounded-2xl border border-blue-500/30 bg-white dark:bg-[#0B1120] p-5 sm:p-6 space-y-5"
         >
+          {/* Optional SMS Sender ID / DLT Header Input for Bank OTP Verification */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="sender-id-input"
+              className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2"
+            >
+              <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>SMS Sender ID / Phone Number (Optional — for Direct Bank OTP Verification)</span>
+            </label>
+            <input
+              id="sender-id-input"
+              type="text"
+              maxLength={40}
+              value={senderId}
+              onChange={(e) => setSenderId(e.target.value)}
+              placeholder="e.g. AX-SBIINB-S, VM-HDFCBK, or +91 9876543210"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70 px-4 py-2.5 text-sm font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Genuine bank server OTPs use regulated 6-character TRAI DLT headers (like <span className="font-mono">AX-SBIINB-S</span> or <span className="font-mono">VM-HDFCBK</span>) — never a 10-digit personal mobile number.
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="message-input" className="text-sm font-semibold text-slate-900 dark:text-white">
-              Message Content
+              Message / OTP SMS Content
             </label>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -195,10 +233,13 @@ export function MessageScannerPage() {
                 <span>{listening ? t('voiceStop') : t('voiceStart')}</span>
               </button>
 
-              {text && (
+              {(text || senderId) && (
                 <button
                   type="button"
-                  onClick={() => setText('')}
+                  onClick={() => {
+                    setText('');
+                    setSenderId('');
+                  }}
                   className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -214,7 +255,7 @@ export function MessageScannerPage() {
             maxLength={6000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Paste SMS, WhatsApp forward, UPI request, job offer, or Telugu message here..."
+            placeholder="Paste bank OTP SMS, WhatsApp forward, UPI request, job offer, or Telugu message here..."
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70 p-4 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
           />
 
@@ -266,13 +307,16 @@ export function MessageScannerPage() {
               type="button"
               onClick={() => {
                 setText(sample.text);
+                setSenderId(sample.senderId ?? '');
                 setError(null);
               }}
               className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] hover:border-blue-500/60 p-4 transition-colors space-y-1.5"
             >
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-slate-900 dark:text-white">{sample.label}</span>
-                <span className="text-slate-500 dark:text-slate-400">{sample.tag}</span>
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  {sample.senderId ? sample.senderId : sample.tag}
+                </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
                 {sample.text}

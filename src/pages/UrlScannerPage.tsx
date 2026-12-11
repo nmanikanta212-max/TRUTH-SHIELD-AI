@@ -7,24 +7,24 @@ import { api } from '../lib/api';
 
 const SAMPLE_URLS = [
   {
-    label: 'Lookalike Brand Phishing',
-    url: 'http://amaz0n-verify-account.xyz/secure/login?kyc=urgent',
-    note: 'Typosquatted brand + HTTP + suspicious .xyz TLD',
+    label: 'Official Bank Portal (Verified)',
+    url: 'https://onlinesbi.sbi',
+    note: 'Genuine official State Bank of India portal verified via registry & live web search',
   },
   {
-    label: 'Shortened Link',
-    url: 'https://bit.ly/3xDemoVerify',
-    note: 'Concealed destination requiring safe server-side inspection',
+    label: 'Fake Bank Lookalike Phishing',
+    url: 'http://sbi-kyc-verify-online.xyz/secure/otp',
+    note: 'Impersonates SBI on an unofficial .xyz domain over unencrypted HTTP',
+  },
+  {
+    label: 'Lookalike Brand Phishing',
+    url: 'http://amaz0n-verify-account.xyz/secure/login?kyc=urgent',
+    note: 'Typosquatted Amazon brand + HTTP + suspicious .xyz TLD',
   },
   {
     label: 'Raw IP Banking Spoof',
     url: 'http://185.199.108.153/sbi-yono-kyc-update/otp',
     note: 'IP-hosted link using banking keywords',
-  },
-  {
-    label: 'Official Reference Site',
-    url: 'https://www.wikipedia.org',
-    note: 'Established HTTPS domain',
   },
 ];
 

@@ -209,7 +209,17 @@ export function analyzeTextRules(text: string, mode: 'message' | 'news'): RuleAs
   const highlightedTerms = new Set<string>();
   const categoryWeights = new Map<string, number>();
 
+  const isGenuineBankOtpStyle =
+    mode === 'message' &&
+    /\b\d{4,8}\b/.test(text) &&
+    /\b(do\s+not\s+share|never\s+share|don'?t\s+share|valid\s+for\s+\d+\s*(?:min|sec))/i.test(text) &&
+    !/\b(share\s+(?:your\s+|this\s+)?otp|send\s+(?:me\s+|your\s+)?otp|enter\s+(?:your\s+)?otp|provide\s+(?:your\s+)?(?:bank\s+)?otp|click\s+(?:this|the|here|below)|kyc\s+(?:expired|blocked|suspended|update))\b/i.test(text) &&
+    !URL_EXTRACT_RE.test(text);
+
   for (const rule of rules) {
+    if (isGenuineBankOtpStyle && rule.id === 'otp_pin_request') {
+      continue;
+    }
     const matches = text.match(rule.regex);
     if (matches && matches.length > 0) {
       score += rule.weight;

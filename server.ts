@@ -102,6 +102,7 @@ app.use('/api', apiLimiter);
 // Input validation schemas
 const MessageScanSchema = z.object({
   text: z.string().trim().min(2, 'Please enter at least 2 characters to scan.').max(6000, 'Message exceeds 6,000 character limit.'),
+  sender_id: z.string().trim().max(40, 'Sender ID is too long.').optional().default(''),
   save_to_history: z.boolean().optional().default(false),
 });
 
@@ -219,6 +220,7 @@ app.post('/api/analyze/message', analyzeLimiter, async (req, res) => {
     const result = await runHybridAnalysis({
       scanType: 'message',
       input: parsed.data.text,
+      senderId: parsed.data.sender_id || undefined,
     });
     recordAnonymousMetric(result);
     if (parsed.data.save_to_history) {

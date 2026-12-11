@@ -1,5 +1,7 @@
 import dns from 'dns/promises';
 import net from 'net';
+import tls from 'tls';
+import { matchHostnameToOfficialEntity, OFFICIAL_ENTITY_REGISTRY } from './forensics.ts';
 import type { EvidenceLink, UrlTechnicalReport } from './types.ts';
 
 const SHORTENER_DOMAINS = new Set([
@@ -190,18 +192,34 @@ function levenshtein(a: string, b: string): number {
 
 function detectLookalikeBrand(hostname: string): string | null {
   const lowerHost = hostname.toLowerCase().replace(/^www\./, '');
+  // If this exact hostname belongs to an official verified domain, it is NOT a lookalike
+  if (matchHostnameToOfficialEntity(lowerHost)) {
+    return null;
+  }
+
   const labels = lowerHost.split('.');
   const sld = labels.length >= 2 ? labels[labels.length - 2] : lowerHost;
   const fullNormalized = normalizeLeet(lowerHost);
   const sldNormalized = normalizeLeet(sld);
 
-  for (const brand of TRUSTED_BRANDS) {
+  const allBrands = [
+    ...OFFICIAL_ENTITY_REGISTRY.map((e) => ({ name: e.name, officialDomains: e.officialDomains, aliases: e.aliases })),
+    ...TRUSTED_BRANDS.map((b) => ({ name: b.name, officialDomains: b.officialDomains, aliases: [] as string[] })),
+  ];
+
+  for (const brand of allBrands) {
     const isOfficial = brand.officialDomains.some(
       (d) => lowerHost === d || lowerHost.endsWith(`.${d}`)
     );
     if (isOfficial) return null;
 
-    const brandTokens = brand.officialDomains.map((d) => d.split('.')[0]);
+    const brandTokens = Array.from(
+      new Set([
+        ...brand.officialDomains.map((d) => d.split('.')[0]),
+        ...brand.aliases.filter((a) => !a.includes(' ') && a.length >= 3),
+      ])
+    );
+
     for (const token of brandTokens) {
       if (token.length < 3) continue;
       if (fullNormalized.includes(token)) {
@@ -219,6 +237,74 @@ function detectLookalikeBrand(hostname: string): string | null {
     }
   }
   return null;
+}
+
+async function inspectTlsCertificateSafely(parsed: URL): Promise<{
+  tlsValid: boolean | null;
+  tlsIssuer: string | null;
+  tlsSubject: string | null;
+}> {
+  if (parsed.protocol !== 'https:') {
+    return { tlsValid: false, tlsIssuer: null, tlsSubject: null };
+  }
+  const ssrfCheck = await assertSsrfSafeUrl(parsed.toString());
+  if (!ssrfCheck.safe) {
+    return { tlsValid: null, tlsIssuer: null, tlsSubject: null };
+  }
+
+  const port = parsed.port ? Number(parsed.port) : 443;
+  const hostname = parsed.hostname;
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result: { tlsValid: boolean | null; tlsIssuer: string | null; tlsSubject: string | null }) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    try {
+      const socket = tls.connect(
+        {
+          host: hostname,
+          port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 443,
+          servername: net.isIP(hostname) ? undefined : hostname,
+          rejectUnauthorized: false,
+          timeout: 3000,
+        },
+        () => {
+          try {
+            const cert = socket.getPeerCertificate();
+            const issuerOrg =
+              (typeof cert.issuer?.O === 'string' && cert.issuer.O) ||
+              (typeof cert.issuer?.CN === 'string' && cert.issuer.CN) ||
+              null;
+            const subjectCn =
+              (typeof cert.subject?.CN === 'string' && cert.subject.CN) ||
+              (typeof cert.subject?.O === 'string' && cert.subject.O) ||
+              null;
+            const valid = Boolean(socket.authorized);
+            socket.end();
+            finish({ tlsValid: valid, tlsIssuer: issuerOrg, tlsSubject: subjectCn });
+          } catch {
+            socket.destroy();
+            finish({ tlsValid: null, tlsIssuer: null, tlsSubject: null });
+          }
+        }
+      );
+
+      socket.setTimeout(3000, () => {
+        socket.destroy();
+        finish({ tlsValid: null, tlsIssuer: null, tlsSubject: null });
+      });
+      socket.on('error', () => {
+        socket.destroy();
+        finish({ tlsValid: null, tlsIssuer: null, tlsSubject: null });
+      });
+    } catch {
+      finish({ tlsValid: null, tlsIssuer: null, tlsSubject: null });
+    }
+  });
 }
 
 async function inspectRedirectChainSafely(startUrl: string): Promise<{
@@ -557,12 +643,25 @@ export async function analyzeUrlSafety(rawInput: string): Promise<{
     redFlags.push('Unusually long URL string that may obscure tracking or phishing parameters.');
   }
 
-  // Safe server-side redirect inspection + optional reputation checks in parallel
-  const [redirectResult, safeBrowsing, virusTotal] = await Promise.all([
+  const officialRegistryMatch = matchHostnameToOfficialEntity(hostname);
+
+  // Safe server-side redirect inspection + TLS certificate check + optional reputation checks in parallel
+  const [redirectResult, tlsInfo, safeBrowsing, virusTotal] = await Promise.all([
     inspectRedirectChainSafely(normalized),
+    inspectTlsCertificateSafely(parsed),
     checkSafeBrowsing(normalized),
     checkVirusTotal(normalized),
   ]);
+
+  const dnsResolved =
+    redirectResult.chain.length > 0 ||
+    !(redirectResult.blockedReason && /DNS lookup failed|could not be resolved/i.test(redirectResult.blockedReason));
+
+  if (usesHttps && tlsInfo.tlsValid === false && tlsInfo.tlsIssuer) {
+    score += 24;
+    redFlags.push('HTTPS TLS certificate failed standard verification (self-signed, expired, or hostname mismatch).');
+    highlightedTerms.push(hostname);
+  }
 
   if (redirectResult.chain.length >= 3) {
     score += 15;
@@ -596,8 +695,10 @@ export async function analyzeUrlSafety(rawInput: string): Promise<{
   }
 
   if (redFlags.length === 0) {
-    score = 8;
-    category = 'Legitimate / Low-Risk URL';
+    score = officialRegistryMatch?.isOfficial ? 4 : 8;
+    category = officialRegistryMatch?.isOfficial
+      ? `Verified Official Portal (${officialRegistryMatch.entity.name})`
+      : 'Legitimate / Low-Risk URL';
   }
 
   score = Math.min(99, Math.max(4, score));
@@ -619,6 +720,17 @@ export async function analyzeUrlSafety(rawInput: string): Promise<{
       tld: tld || 'none',
       suspicious_tld: suspiciousTld,
       lookalike_brand: lookalikeBrand,
+      dns_resolved: dnsResolved,
+      tls_valid: tlsInfo.tlsValid,
+      tls_issuer: tlsInfo.tlsIssuer,
+      tls_subject: tlsInfo.tlsSubject,
+      official_domain_match: officialRegistryMatch
+        ? {
+            entity: officialRegistryMatch.entity.name,
+            official_domains: officialRegistryMatch.entity.officialDomains,
+            is_official: officialRegistryMatch.isOfficial,
+          }
+        : null,
       redirect_chain: redirectResult.chain,
       redirect_blocked_reason: redirectResult.blockedReason,
       reputation_checks: reputationChecks,

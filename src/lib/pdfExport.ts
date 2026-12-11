@@ -114,10 +114,27 @@ export function exportScanResultPdf(result: ScanResult): void {
   writeSection('Recommended Action', result.recommended_action);
   writeSection('Analyzed Input', result.original_input.slice(0, 1200));
 
+  if (result.web_verification && result.web_verification.link_authenticity !== 'NOT_APPLICABLE') {
+    writeSection('Live Web & Official Domain Verification', [
+      `Authenticity: ${result.web_verification.link_authenticity.replace(/_/g, ' ')}`,
+      `Organization: ${result.web_verification.claimed_entity ?? 'N/A'} | Official Domain: ${result.web_verification.official_domain ?? 'N/A'}`,
+      `Submitted Domain: ${result.web_verification.submitted_domain ?? 'N/A'}`,
+      result.web_verification.summary,
+    ]);
+  }
+
+  if (result.otp_forensics && result.otp_forensics.is_otp_or_bank_message) {
+    writeSection('Bank OTP Forensic Inspection', [
+      `Verdict: ${result.otp_forensics.authenticity_verdict.replace(/_/g, ' ')}`,
+      `Sender Checked: ${result.otp_forensics.sender_id_checked ?? 'Not provided'}`,
+      ...result.otp_forensics.detail_checks.map((c) => `[${c.status}] ${c.label}: ${c.detail}`),
+    ]);
+  }
+
   if (result.url_report) {
     writeSection('Server-Side URL Technical Details', [
       `Normalized URL: ${result.url_report.normalized_url}`,
-      `Host: ${result.url_report.hostname} | HTTPS: ${result.url_report.uses_https ? 'Yes' : 'No'} | Shortener: ${result.url_report.is_shortener ? 'Yes' : 'No'}`,
+      `Host: ${result.url_report.hostname} | HTTPS: ${result.url_report.uses_https ? 'Yes' : 'No'} | TLS Valid: ${result.url_report.tls_valid === true ? 'Yes' : result.url_report.tls_valid === false ? 'No' : 'Unknown'}`,
       `Lookalike Brand Check: ${result.url_report.lookalike_brand ?? 'None detected'}`,
       `Redirect Hops: ${result.url_report.redirect_chain.length}`,
     ]);
